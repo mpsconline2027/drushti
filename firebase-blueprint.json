@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student account profile, exam preference, subscription tier, streaks, and saved IDs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching path wildcard" },
+        "displayName": { "type": "string", "description": "Student display name (1-80 chars)" },
+        "email": { "type": "string", "description": "Student Google account email (optional, max 120 chars)" },
+        "targetExam": {
+          "type": "string",
+          "enum": ["ALL", "UPSC", "MPSC", "GAT_BC", "POLICE", "TALATHI"],
+          "description": "Primary target competitive exam"
+        },
+        "medium": {
+          "type": "string",
+          "enum": ["ENGLISH", "MARATHI", "BILINGUAL"],
+          "description": "Preferred study language"
+        },
+        "activePlan": {
+          "type": "string",
+          "enum": ["FREE", "MONTHLY", "HALF_YEARLY", "YEARLY"],
+          "description": "Current video course subscription plan"
+        },
+        "studyStreak": { "type": "integer", "description": "Consecutive active study days" },
+        "totalCorrect": { "type": "integer", "description": "Cumulative correctly answered mock test questions" },
+        "totalAttempted": { "type": "integer", "description": "Cumulative attempted mock test questions" },
+        "testsCompleted": { "type": "integer", "description": "Total mock tests submitted" },
+        "bookmarkedQuestionIds": { "type": "array", "description": "Saved question IDs (max 200)" },
+        "remindedLiveIds": { "type": "array", "description": "Live class IDs with reminder enabled (max 100)" },
+        "enrolledCourseIds": { "type": "array", "description": "Enrolled video course IDs (max 100)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated on write" }
+      },
+      "required": [
+        "userId", "displayName", "targetExam", "medium", "activePlan",
+        "studyStreak", "totalCorrect", "totalAttempted", "testsCompleted",
+        "bookmarkedQuestionIds", "remindedLiveIds", "enrolledCourseIds",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Book item added to student shopping cart.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "examCategory": { "type": "string" },
+        "format": { "type": "string", "enum": ["PAPERBACK", "EBOOK", "COMBO"] },
+        "unitPrice": { "type": "integer" },
+        "quantity": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "title", "author", "examCategory", "format", "unitPrice", "quantity", "createdAt", "updatedAt"]
+    },
+    "BookOrder": {
+      "title": "BookOrder",
+      "description": "Completed competitive exam book order placed by student.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "itemsSummary": { "type": "string" },
+        "itemCount": { "type": "integer" },
+        "totalAmount": { "type": "integer" },
+        "shippingAddress": { "type": "string" },
+        "phone": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLACED", "PACKED", "SHIPPED", "DELIVERED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "itemsSummary", "itemCount", "totalAmount", "shippingAddress", "phone", "status", "createdAt", "updatedAt"]
+    },
+    "CourseProgress": {
+      "title": "CourseProgress",
+      "description": "Student progress inside an enrolled video course.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "completedLessonIds": { "type": "array" },
+        "totalLessons": { "type": "integer" },
+        "lastLessonTitle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "courseTitle", "completedLessonIds", "totalLessons", "lastLessonTitle", "createdAt", "updatedAt"]
+    },
+    "LiveClassNote": {
+      "title": "LiveClassNote",
+      "description": "Student doubt or study note posted during a live teaching session.",
+      "type": "object",
+      "properties": {
+        "liveClassId": { "type": "string" },
+        "classTitle": { "type": "string" },
+        "text": { "type": "string" },
+        "noteType": { "type": "string", "enum": ["DOUBT", "NOTE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["liveClassId", "classTitle", "text", "noteType", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Submitted mock test attempt with score, timing, and subject analytics.",
+      "type": "object",
+      "properties": {
+        "testId": { "type": "string" },
+        "testTitle": { "type": "string" },
+        "examCategory": { "type": "string" },
+        "score": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "correctCount": { "type": "integer" },
+        "wrongCount": { "type": "integer" },
+        "skippedCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "accuracyPercent": { "type": "integer" },
+        "subjectStats": { "type": "object" },
+        "answersMap": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "testId", "testTitle", "examCategory", "score", "maxScore",
+        "correctCount", "wrongCount", "skippedCount", "totalQuestions",
+        "durationSeconds", "accuracyPercent", "subjectStats", "answersMap",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "DrustiaiConfig": {
+      "title": "DrustiaiConfig",
+      "description": "Global दृष्टी AI banner and version metadata synced from drustiai/data.",
+      "type": "object",
+      "properties": {
+        "bannerTitle": { "type": "string" },
+        "bannerSubtitle": { "type": "string" },
+        "versionLabel": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bannerTitle", "bannerSubtitle", "versionLabel", "updatedAt"]
+    },
+    "RemoteBook": {
+      "title": "RemoteBook",
+      "description": "Dynamic book catalog entry stored under drustiai/data/books.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "examTrack": { "type": "string", "enum": ["UPSC", "MPSC", "GAT_BC", "POLICE", "TALATHI"] },
+        "format": { "type": "string", "enum": ["PAPERBACK", "EBOOK", "COMBO"] },
+        "price": { "type": "integer" },
+        "mrp": { "type": "integer" },
+        "pages": { "type": "integer" },
+        "edition": { "type": "string" },
+        "language": { "type": "string" },
+        "badge": { "type": "string" },
+        "description": { "type": "string" },
+        "highlights": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "title", "subtitle", "examTrack", "format", "price", "mrp", "pages", "edition", "language", "badge", "description", "highlights", "updatedAt"]
+    },
+    "RemoteCourse": {
+      "title": "RemoteCourse",
+      "description": "Dynamic video course catalog entry stored under drustiai/data/courses.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "tagline": { "type": "string" },
+        "examTrack": { "type": "string", "enum": ["UPSC", "MPSC", "GAT_BC", "POLICE", "TALATHI"] },
+        "language": { "type": "string" },
+        "durationHours": { "type": "integer" },
+        "badge": { "type": "string" },
+        "includedInPro": { "type": "boolean" },
+        "singleCoursePrice": { "type": "integer" },
+        "overview": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "title", "subtitle", "tagline", "examTrack", "language", "durationHours", "badge", "includedInPro", "singleCoursePrice", "overview", "updatedAt"]
+    },
+    "RemoteLiveSession": {
+      "title": "RemoteLiveSession",
+      "description": "Dynamic live class schedule entry stored under drustiai/data/live.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "examTrack": { "type": "string", "enum": ["UPSC", "MPSC", "GAT_BC", "POLICE", "TALATHI"] },
+        "status": { "type": "string", "enum": ["LIVE_NOW", "UPCOMING", "RECORDED"] },
+        "dayGroup": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "topicSummary": { "type": "string" },
+        "keyBoardNotes": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "title", "subject", "examTrack", "status", "dayGroup", "timeLabel", "durationMinutes", "topicSummary", "keyBoardNotes", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student profile, preferences, active subscription plan, and saved IDs."
+    },
+    "/users/{userId}/cart/{bookId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Active shopping cart items for competitive exam books."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/BookOrder" },
+      "description": "Placed book orders belonging to the student."
+    },
+    "/users/{userId}/courseProgress/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseProgress" },
+      "description": "Video course lesson completion tracking."
+    },
+    "/users/{userId}/liveNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/LiveClassNote" },
+      "description": "Saved study notes and doubts from live teaching classes."
+    },
+    "/users/{userId}/testAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Submitted mock test scores and subject analytics records."
+    },
+    "/drustiai/{docId}": {
+      "schema": { "$ref": "#/entities/DrustiaiConfig" },
+      "description": "दृष्टी AI global update banner and version document (docId = data)."
+    },
+    "/drustiai/data/books/{bookId}": {
+      "schema": { "$ref": "#/entities/RemoteBook" },
+      "description": "Dynamically updated books catalog under drustiai/data/books."
+    },
+    "/drustiai/data/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/RemoteCourse" },
+      "description": "Dynamically updated video courses catalog under drustiai/data/courses."
+    },
+    "/drustiai/data/live/{sessionId}": {
+      "schema": { "$ref": "#/entities/RemoteLiveSession" },
+      "description": "Dynamically updated live class sessions under drustiai/data/live."
+    }
+  }
+}

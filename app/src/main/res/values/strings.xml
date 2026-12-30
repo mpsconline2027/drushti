@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">दृष्टी AI</string>
+    <string name="brand_marathi_name">दृष्टी AI</string>
+    <string name="brand_tagline_marathi">तुमची मेहनत, आमची AI दृष्टी</string>
+    <string name="brand_subtitle">UPSC • MPSC • पोलीस भरती • तलाठी</string>
+    <string name="sign_in_google">Google सह साइन इन करा</string>
+    <string name="sign_out">साइन आउट</string>
+    <string name="nav_home">मुख्य</string>
+    <string name="nav_books">पुस्तके</string>
+    <string name="nav_courses">कोर्सेस</string>
+    <string name="nav_live">लाईव्ह</string>
+    <string name="nav_tests">चाचण्या</string>
+    <string name="cd_brand_logo">दृष्टी AI बोधचिन्ह</string>
+    <string name="cd_profile">विद्यार्थी प्रोफाईल उघडा</string>
+    <string name="cd_cart">पुस्तक कार्ट उघडा</string>
+    <string name="cd_bookmark">बुकमार्क बदला</string>
+    <string name="cd_reminder">वर्ग स्मरणपत्र बदला</string>
+    <string name="cd_close">बंद करा</string>
+    <string name="cd_back">मागे जा</string>
+    <string name="cd_search">शोधा</string>
+    <string name="cd_clear_search">शोध साफ करा</string>
+</resources>

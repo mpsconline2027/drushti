@@ -1,0 +1,411 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'mpsconline2027@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedStringList(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        data.targetExam in ['ALL', 'UPSC', 'MPSC', 'GAT_BC', 'POLICE', 'TALATHI'] &&
+        data.medium in ['ENGLISH', 'MARATHI', 'BILINGUAL'] &&
+        data.activePlan in ['FREE', 'MONTHLY', 'HALF_YEARLY', 'YEARLY'] &&
+        data.studyStreak is int && data.studyStreak >= 0 && data.studyStreak <= 10000 &&
+        data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= 1000000 &&
+        data.totalAttempted is int && data.totalAttempted >= 0 && data.totalAttempted <= 1000000 &&
+        data.testsCompleted is int && data.testsCompleted >= 0 && data.testsCompleted <= 100000 &&
+        isBoundedStringList(data.bookmarkedQuestionIds, 200) &&
+        isBoundedStringList(data.remindedLiveIds, 100) &&
+        isBoundedStringList(data.enrolledCourseIds, 100) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCartItem(data) {
+      return data.bookId is string && isValidId(data.bookId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 100 &&
+        data.examCategory is string && data.examCategory.size() >= 1 && data.examCategory.size() <= 40 &&
+        data.format in ['PAPERBACK', 'EBOOK', 'COMBO'] &&
+        data.unitPrice is int && data.unitPrice >= 0 && data.unitPrice <= 50000 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 20 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBookOrder(data) {
+      return data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 40 &&
+        data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 500 &&
+        data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 100 &&
+        data.totalAmount is int && data.totalAmount >= 0 && data.totalAmount <= 500000 &&
+        data.shippingAddress is string && data.shippingAddress.size() >= 5 && data.shippingAddress.size() <= 300 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+        data.status in ['PLACED', 'PACKED', 'SHIPPED', 'DELIVERED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourseProgress(data) {
+      return data.courseId is string && isValidId(data.courseId) &&
+        data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 150 &&
+        isBoundedStringList(data.completedLessonIds, 200) &&
+        data.totalLessons is int && data.totalLessons >= 1 && data.totalLessons <= 500 &&
+        data.lastLessonTitle is string && data.lastLessonTitle.size() <= 150 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLiveClassNote(data) {
+      return data.liveClassId is string && isValidId(data.liveClassId) &&
+        data.classTitle is string && data.classTitle.size() >= 1 && data.classTitle.size() <= 150 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+        data.noteType in ['DOUBT', 'NOTE'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTestAttempt(data) {
+      return data.testId is string && isValidId(data.testId) &&
+        data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 150 &&
+        data.examCategory is string && data.examCategory.size() >= 1 && data.examCategory.size() <= 40 &&
+        data.score is number && data.score >= -1000 && data.score <= 1000 &&
+        data.maxScore is number && data.maxScore >= 1 && data.maxScore <= 1000 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 500 &&
+        data.wrongCount is int && data.wrongCount >= 0 && data.wrongCount <= 500 &&
+        data.skippedCount is int && data.skippedCount >= 0 && data.skippedCount <= 500 &&
+        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 500 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+        data.subjectStats is map && data.subjectStats.size() <= 20 &&
+        data.answersMap is map && data.answersMap.size() <= 200 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDrustiaiConfig(data) {
+      return data.bannerTitle is string && data.bannerTitle.size() <= 120 &&
+        data.bannerSubtitle is string && data.bannerSubtitle.size() <= 220 &&
+        data.versionLabel is string && data.versionLabel.size() <= 40 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRemoteBook(data, bookId) {
+      return data.bookId is string && data.bookId == bookId && isValidId(bookId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.subtitle is string && data.subtitle.size() <= 200 &&
+        data.examTrack in ['UPSC', 'MPSC', 'GAT_BC', 'POLICE', 'TALATHI'] &&
+        data.format in ['PAPERBACK', 'EBOOK', 'COMBO'] &&
+        data.price is int && data.price >= 0 && data.price <= 50000 &&
+        data.mrp is int && data.mrp >= 0 && data.mrp <= 50000 &&
+        data.pages is int && data.pages >= 1 && data.pages <= 5000 &&
+        data.edition is string && data.edition.size() >= 1 && data.edition.size() <= 80 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 80 &&
+        data.badge is string && data.badge.size() <= 60 &&
+        data.description is string && data.description.size() <= 1000 &&
+        isBoundedStringList(data.highlights, 20) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRemoteCourse(data, courseId) {
+      return data.courseId is string && data.courseId == courseId && isValidId(courseId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.subtitle is string && data.subtitle.size() <= 200 &&
+        data.tagline is string && data.tagline.size() <= 120 &&
+        data.examTrack in ['UPSC', 'MPSC', 'GAT_BC', 'POLICE', 'TALATHI'] &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 80 &&
+        data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 2000 &&
+        data.badge is string && data.badge.size() <= 60 &&
+        data.includedInPro is bool &&
+        data.singleCoursePrice is int && data.singleCoursePrice >= 0 && data.singleCoursePrice <= 100000 &&
+        data.overview is string && data.overview.size() <= 1000 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRemoteLive(data, sessionId) {
+      return data.sessionId is string && data.sessionId == sessionId && isValidId(sessionId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+        data.examTrack in ['UPSC', 'MPSC', 'GAT_BC', 'POLICE', 'TALATHI'] &&
+        data.status in ['LIVE_NOW', 'UPCOMING', 'RECORDED'] &&
+        data.dayGroup is string && data.dayGroup.size() >= 1 && data.dayGroup.size() <= 60 &&
+        data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 80 &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 600 &&
+        data.topicSummary is string && data.topicSummary.size() <= 800 &&
+        isBoundedStringList(data.keyBoardNotes, 30) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Match Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'targetExam', 'medium', 'activePlan',
+          'studyStreak', 'totalCorrect', 'totalAttempted', 'testsCompleted',
+          'bookmarkedQuestionIds', 'remindedLiveIds', 'enrolledCourseIds',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'targetExam', 'medium', 'activePlan',
+          'studyStreak', 'totalCorrect', 'totalAttempted', 'testsCompleted',
+          'bookmarkedQuestionIds', 'remindedLiveIds', 'enrolledCourseIds',
+          'createdAt', 'updatedAt'
+        ]);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'targetExam', 'medium', 'activePlan',
+          'studyStreak', 'totalCorrect', 'totalAttempted', 'testsCompleted',
+          'bookmarkedQuestionIds', 'remindedLiveIds', 'enrolledCourseIds',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Shopping Cart
+      match /cart/{bookId} {
+        allow get: if isOwner(userId) && isValidId(bookId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(bookId) &&
+          isValidCartItem(incoming()) &&
+          incoming().bookId == bookId &&
+          incoming().keys().hasAll([
+            'bookId', 'title', 'author', 'examCategory', 'format',
+            'unitPrice', 'quantity', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'bookId', 'title', 'author', 'examCategory', 'format',
+            'unitPrice', 'quantity', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(bookId) &&
+          isValidCartItem(incoming()) &&
+          incoming().bookId == existing().bookId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookId);
+      }
+
+      // Book Orders
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(orderId) &&
+          isValidBookOrder(incoming()) &&
+          incoming().status == 'PLACED' &&
+          incoming().keys().hasAll([
+            'orderNumber', 'itemsSummary', 'itemCount', 'totalAmount',
+            'shippingAddress', 'phone', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'orderNumber', 'itemsSummary', 'itemCount', 'totalAmount',
+            'shippingAddress', 'phone', 'status', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(orderId) &&
+          isValidBookOrder(incoming()) &&
+          existing().status != 'DELIVERED' &&
+          incoming().orderNumber == existing().orderNumber &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['shippingAddress', 'phone', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // Video Course Progress
+      match /courseProgress/{courseId} {
+        allow get: if isOwner(userId) && isValidId(courseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(courseId) &&
+          isValidCourseProgress(incoming()) &&
+          incoming().courseId == courseId &&
+          incoming().keys().hasAll([
+            'courseId', 'courseTitle', 'completedLessonIds',
+            'totalLessons', 'lastLessonTitle', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'courseId', 'courseTitle', 'completedLessonIds',
+            'totalLessons', 'lastLessonTitle', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(courseId) &&
+          isValidCourseProgress(incoming()) &&
+          incoming().courseId == existing().courseId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedLessonIds', 'lastLessonTitle', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(courseId);
+      }
+
+      // Live Class Notes & Doubts
+      match /liveNotes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidLiveClassNote(incoming()) &&
+          incoming().keys().hasAll([
+            'liveClassId', 'classTitle', 'text', 'noteType', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'liveClassId', 'classTitle', 'text', 'noteType', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidLiveClassNote(incoming()) &&
+          incoming().liveClassId == existing().liveClassId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      // Mock Test Attempts & Performance Analytics
+      match /testAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(attemptId) &&
+          isValidTestAttempt(incoming()) &&
+          incoming().keys().hasAll([
+            'testId', 'testTitle', 'examCategory', 'score', 'maxScore',
+            'correctCount', 'wrongCount', 'skippedCount', 'totalQuestions',
+            'durationSeconds', 'accuracyPercent', 'subjectStats', 'answersMap',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'testId', 'testTitle', 'examCategory', 'score', 'maxScore',
+            'correctCount', 'wrongCount', 'skippedCount', 'totalQuestions',
+            'durationSeconds', 'accuracyPercent', 'subjectStats', 'answersMap',
+            'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+    }
+
+    // --- दृष्टी AI Remote Data Update Path (`/drustiai/data/...`) ---
+    match /drustiai/{docId} {
+      allow get: if isSignedIn() && docId == 'data';
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        docId == 'data' &&
+        isValidDrustiaiConfig(incoming()) &&
+        incoming().keys().hasAll(['bannerTitle', 'bannerSubtitle', 'versionLabel', 'updatedAt']) &&
+        incoming().keys().hasOnly(['bannerTitle', 'bannerSubtitle', 'versionLabel', 'updatedAt']);
+      allow delete: if false;
+
+      match /books/{bookId} {
+        allow get, list: if isSignedIn() && docId == 'data';
+        allow create, update: if isAdmin() &&
+          docId == 'data' &&
+          isValidRemoteBook(incoming(), bookId) &&
+          incoming().keys().hasAll([
+            'bookId', 'title', 'subtitle', 'examTrack', 'format', 'price', 'mrp',
+            'pages', 'edition', 'language', 'badge', 'description', 'highlights', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'bookId', 'title', 'subtitle', 'examTrack', 'format', 'price', 'mrp',
+            'pages', 'edition', 'language', 'badge', 'description', 'highlights', 'updatedAt'
+          ]);
+        allow delete: if isAdmin() && docId == 'data' && isValidId(bookId);
+      }
+
+      match /courses/{courseId} {
+        allow get, list: if isSignedIn() && docId == 'data';
+        allow create, update: if isAdmin() &&
+          docId == 'data' &&
+          isValidRemoteCourse(incoming(), courseId) &&
+          incoming().keys().hasAll([
+            'courseId', 'title', 'subtitle', 'tagline', 'examTrack', 'language',
+            'durationHours', 'badge', 'includedInPro', 'singleCoursePrice', 'overview', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'courseId', 'title', 'subtitle', 'tagline', 'examTrack', 'language',
+            'durationHours', 'badge', 'includedInPro', 'singleCoursePrice', 'overview', 'updatedAt'
+          ]);
+        allow delete: if isAdmin() && docId == 'data' && isValidId(courseId);
+      }
+
+      match /live/{sessionId} {
+        allow get, list: if isSignedIn() && docId == 'data';
+        allow create, update: if isAdmin() &&
+          docId == 'data' &&
+          isValidRemoteLive(incoming(), sessionId) &&
+          incoming().keys().hasAll([
+            'sessionId', 'title', 'subject', 'examTrack', 'status', 'dayGroup',
+            'timeLabel', 'durationMinutes', 'topicSummary', 'keyBoardNotes', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'sessionId', 'title', 'subject', 'examTrack', 'status', 'dayGroup',
+            'timeLabel', 'durationMinutes', 'topicSummary', 'keyBoardNotes', 'updatedAt'
+          ]);
+        allow delete: if isAdmin() && docId == 'data' && isValidId(sessionId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "दृष्टी AI",
+  "description": "UPSC, MPSC राज्यसेवा, गट ब व क, पोलीस भरती आणि तलाठी परीक्षांसाठी पुस्तके, व्हिडिओ कोर्सेस, लाईव्ह वर्ग आणि मॉक टेस्ट सिरीज व विश्लेषण असलेले स्पर्धा परीक्षा ॲप.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
